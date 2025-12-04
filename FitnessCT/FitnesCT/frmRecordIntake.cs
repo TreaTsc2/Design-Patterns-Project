@@ -9,24 +9,27 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using static System.Collections.Specialized.BitVector32;
+using FitnessCT.Business;
 
 namespace FitnessCT
 {
     public partial class frmRecordIntake : Form
     {
-
+        private readonly MealService _mealService;
         frmManageIntake parent;
         UserSession session = UserSession.Instance;
         public frmRecordIntake()
         {
+            _mealService = new MealService();
             InitializeComponent();
         }
 
-        public frmRecordIntake(frmManageIntake Parent)
+        public frmRecordIntake(frmManageIntake Parent, MealService mealService)
         {
             
             InitializeComponent();
             parent = Parent;
+            _mealService = mealService;
         }
 
      
@@ -171,6 +174,9 @@ namespace FitnessCT
             FoodIntake aFoodIntake = new FoodIntake(intakeID, DateTime.Today, mealTypeID, Convert.ToDecimal(txtPortionSize.Text), userID, foodItemID, totalCalories);
 
             aFoodIntake.AddFoodIntake();
+
+
+            _mealService.NotifyDailyCaloriesChanged(session.GetUserID(), DateTime.Today);
 
             MessageBox.Show("Intake Added!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
 

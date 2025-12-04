@@ -1,20 +1,18 @@
-﻿using Oracle.ManagedDataAccess.Client;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System;
+using System.Data;
+using System.Data.SqlClient;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace FitnessCT
 {
-    class FoodItem
+    public class FoodItem
     {
         private int foodItemID;
         private string foodName;
         private string portion;
         private int caloriesPerUnit;
         private int userID;
-        private int ItemStatusID;
+        private int itemStatusID;
 
         public FoodItem()
         {
@@ -23,229 +21,189 @@ namespace FitnessCT
             this.portion = "";
             this.caloriesPerUnit = 0;
             this.userID = 0;
-            this.ItemStatusID = 0;
+            this.itemStatusID = 0;
         }
 
-        public FoodItem(int foodItemID, string foodName, string portion, int caloriesPerUnit, int userID,  int ItemStatusID)
+        public FoodItem(int foodItemID, string foodName, string portion, int caloriesPerUnit, int userID, int itemStatusID)
         {
             this.foodItemID = foodItemID;
             this.foodName = foodName;
             this.portion = portion;
             this.caloriesPerUnit = caloriesPerUnit;
             this.userID = userID;
-            this.ItemStatusID = ItemStatusID;
+            this.itemStatusID = itemStatusID;
         }
 
         // Getters
-        public int GetFoodItemID() { return this.foodItemID; }
-        public string GetFoodName() { return this.foodName; }
-        public string GetPortion() { return this.portion; }
-        public decimal GetCaloriesPerUnit() { return this.caloriesPerUnit; }
-        public int GetUserID() { return this.userID; }
-        public int GetItemStatusID() { return this.ItemStatusID; }
-
+        public int GetFoodItemID() => this.foodItemID;
+        public string GetFoodName() => this.foodName;
+        public string GetPortion() => this.portion;
+        public decimal GetCaloriesPerUnit() => this.caloriesPerUnit;
+        public int GetUserID() => this.userID;
+        public int GetItemStatusID() => this.itemStatusID;
 
         // Setters
-        public void SetFoodItemID(int foodItemID) { this.foodItemID = foodItemID; }
-        public void SetFoodName(string foodName) { this.foodName = foodName; }
-        public void SetPortion(string portion) { this.portion = portion; }
-        public void SetCaloriesPerUnit(int caloriesPerUnit) { this.caloriesPerUnit = caloriesPerUnit; }
-        public void SetUserID(int userID) { this.userID = userID; }
-        public void SetItemStatusID(int ItemStatusID) { this.ItemStatusID = ItemStatusID; }
+        public void SetFoodItemID(int foodItemID) => this.foodItemID = foodItemID;
+        public void SetFoodName(string foodName) => this.foodName = foodName;
+        public void SetPortion(string portion) => this.portion = portion;
+        public void SetCaloriesPerUnit(int caloriesPerUnit) => this.caloriesPerUnit = caloriesPerUnit;
+        public void SetUserID(int userID) => this.userID = userID;
+        public void SetItemStatusID(int itemStatusID) => this.itemStatusID = itemStatusID;
 
+        // --- SQL METHODS ---
 
         public void AddFoodItem()
         {
-            // Open a database connection
-            OracleConnection conn = new OracleConnection(DBConnect.oradb);
+            using (SqlConnection conn = DBConnect.GetConnection())
+            {
+                string sqlQuery = @"INSERT INTO FoodItems 
+                                    (FoodName, Portion, CaloriesPerUnit, UserID, ItemStatusID)
+                                    VALUES (@FoodName, @Portion, @CaloriesPerUnit, @UserID, @ItemStatusID)";
 
-            // Build the SQL query to insert a new food item
-            string sqlQuery = "INSERT INTO FoodItems Values(" +
-                this.foodItemID + ", '" +
-                this.foodName + "', '" +
-                this.portion + "', " +
-                this.caloriesPerUnit + ", " +
-                this.userID + ", " +
-                this.ItemStatusID + ")";
+                SqlCommand cmd = new SqlCommand(sqlQuery, conn);
+                cmd.Parameters.AddWithValue("@FoodName", this.foodName);
+                cmd.Parameters.AddWithValue("@Portion", this.portion);
+                cmd.Parameters.AddWithValue("@CaloriesPerUnit", this.caloriesPerUnit);
+                cmd.Parameters.AddWithValue("@UserID", this.userID == 0 ? (object)DBNull.Value : this.userID);
+                cmd.Parameters.AddWithValue("@ItemStatusID", this.itemStatusID);
 
-            // Test Sql Query
-            Console.WriteLine(sqlQuery); // Useful for debugging
-
-            // Create the OracleCommand object
-            OracleCommand cmd = new OracleCommand(sqlQuery, conn);
-
-            // Open the connection to the database
-            conn.Open();
-
-            // Execute the SQL query
-            cmd.ExecuteNonQuery();
-
-            // Close the database connection
-            conn.Close();
+                try
+                {
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                    Console.WriteLine("Food item added successfully.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error adding food item: " + ex.Message);
+                }
+            }
         }
-
 
         public static int GetNextFoodItemID()
         {
-            //Open a db connection
-            OracleConnection conn = new OracleConnection(DBConnect.oradb);
-
-            //Define the SQL query to be executed
-            String sqlQuery = "SELECT MAX(FoodItemID) FROM FoodItems";
-
-            //Execute the SQL query (OracleCommand)
-            OracleCommand cmd = new OracleCommand(sqlQuery, conn);
-            conn.Open();
-
-            OracleDataReader dr = cmd.ExecuteReader();
-
-            //Does dr contain a value or NULL?
-            int nextId;
-            dr.Read();
-
-            if (dr.IsDBNull(0))
-                nextId = 1;
-            else
+            int nextId = 1;
+            using (SqlConnection conn = DBConnect.GetConnection())
             {
-                nextId = dr.GetInt32(0) + 1;
-            }
+                string sqlQuery = "SELECT ISNULL(MAX(FoodItemID), 0) + 1 FROM FoodItems";
+                SqlCommand cmd = new SqlCommand(sqlQuery, conn);
 
-            //Close db connection
-            conn.Close();
+                try
+                {
+                    conn.Open();
+                    nextId = Convert.ToInt32(cmd.ExecuteScalar());
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error getting next food item ID: " + ex.Message);
+                }
+            }
 
             return nextId;
         }
 
-        public static String GetPortionNameFromFoodItem(int fooditemID)
+        public static string GetPortionNameFromFoodItem(int foodItemID)
         {
-            OracleConnection conn = new OracleConnection(DBConnect.oradb);
-            String portionName = "";
+            string portionName = "";
 
-            try
+            using (SqlConnection conn = DBConnect.GetConnection())
             {
-                conn.Open();
-                string query = "SELECT Portion FROM FoodItems WHERE FoodItemID = " + fooditemID;
-                OracleCommand cmd = new OracleCommand(query, conn);
+                string query = "SELECT Portion FROM FoodItems WHERE FoodItemID = @FoodItemID";
+                SqlCommand cmd = new SqlCommand(query, conn);
+                cmd.Parameters.AddWithValue("@FoodItemID", foodItemID);
 
-                object result = cmd.ExecuteScalar();
-                if (result != null)
+                try
                 {
-                    portionName = Convert.ToString(result);
+                    conn.Open();
+                    object result = cmd.ExecuteScalar();
+                    if (result != null)
+                    {
+                        portionName = Convert.ToString(result);
+                    }
                 }
-            }
-            catch (OracleException ex)
-            {
-                Console.WriteLine(ex.Message);
-            }
-            finally
-            {
-                conn.Close();
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error retrieving portion name: " + ex.Message);
+                }
             }
 
             return portionName;
         }
 
-        public static Boolean DeleteFoodItem(int foodItemID)
+        public static bool DeleteFoodItem(int foodItemID)
         {
-            using (OracleConnection conn = new OracleConnection(DBConnect.oradb))
+            using (SqlConnection conn = DBConnect.GetConnection())
             {
-                string query = "UPDATE FoodItems SET ItemStatusID = 2 WHERE FoodItemID = " + foodItemID;
-                OracleCommand cmd = new OracleCommand(query, conn);
+                string query = "UPDATE FoodItems SET ItemStatusID = 2 WHERE FoodItemID = @FoodItemID";
+                SqlCommand cmd = new SqlCommand(query, conn);
+                cmd.Parameters.AddWithValue("@FoodItemID", foodItemID);
 
                 try
                 {
                     conn.Open();
                     int rowsAffected = cmd.ExecuteNonQuery();
-                    if (rowsAffected > 0)
-                    {
-                        return true;
-                    }
+                    return rowsAffected > 0;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine(ex.Message);
+                    Console.WriteLine("Error deleting food item: " + ex.Message);
+                    return false;
                 }
-
             }
-
-            return false;
         }
 
-        public static Boolean UpdateItemDetails(int foodItemID, string foodNameUpdate, int caloriesPerUnitUpdate, string portionUpdate)
+        public static bool UpdateItemDetails(int foodItemID, string foodNameUpdate, int caloriesPerUnitUpdate, string portionUpdate)
         {
-
-            using (OracleConnection conn = new OracleConnection(DBConnect.oradb))
+            using (SqlConnection conn = DBConnect.GetConnection())
             {
-
                 StringBuilder sqlStatement = new StringBuilder("UPDATE FoodItems SET ");
+                bool addComma = false;
 
-                bool addComma = false; // Adds comma to string if previous statement was added
-
-                if (foodNameUpdate.Length > 0)
+                if (!string.IsNullOrEmpty(foodNameUpdate))
                 {
-                    sqlStatement.Append("FoodName = :foodNameUpdate");
+                    sqlStatement.Append("FoodName = @FoodName");
                     addComma = true;
                 }
 
                 if (caloriesPerUnitUpdate > 0)
                 {
-                    if (addComma)
-                    {
-                        sqlStatement.Append(", ");
-                    }
-                    sqlStatement.Append("CaloriesPerUnit = :caloriesPerUnitUpdate");
+                    if (addComma) sqlStatement.Append(", ");
+                    sqlStatement.Append("CaloriesPerUnit = @CaloriesPerUnit");
                     addComma = true;
                 }
 
                 if (!string.IsNullOrEmpty(portionUpdate))
                 {
-                    if (addComma)
-                    {
-                        sqlStatement.Append(", ");
-                    }
-                    sqlStatement.Append("Portion = :portionUpdate");
+                    if (addComma) sqlStatement.Append(", ");
+                    sqlStatement.Append("Portion = @Portion");
                 }
 
-                sqlStatement.Append(" WHERE FoodItemID = " + foodItemID);
+                sqlStatement.Append(" WHERE FoodItemID = @FoodItemID");
 
-                string query = sqlStatement.ToString();
-                OracleCommand cmd = new OracleCommand(query, conn);
-                Console.WriteLine("FoodItemID being searched is : " + foodItemID);
+                SqlCommand cmd = new SqlCommand(sqlStatement.ToString(), conn);
+                cmd.Parameters.AddWithValue("@FoodItemID", foodItemID);
 
-                if (foodNameUpdate.Length > 0)
-                {
-                    cmd.Parameters.Add(new OracleParameter("foodNameUpdate", foodNameUpdate));
-                }
+                if (!string.IsNullOrEmpty(foodNameUpdate))
+                    cmd.Parameters.AddWithValue("@FoodName", foodNameUpdate);
+
                 if (caloriesPerUnitUpdate > 0)
-                {
-                    cmd.Parameters.Add(new OracleParameter("caloriesPerUnitUpdate", caloriesPerUnitUpdate));
-                }
-                if (portionUpdate.Length > 0)
-                {
-                    cmd.Parameters.Add(new OracleParameter("portionUpdate", portionUpdate));
-                }
+                    cmd.Parameters.AddWithValue("@CaloriesPerUnit", caloriesPerUnitUpdate);
+
+                if (!string.IsNullOrEmpty(portionUpdate))
+                    cmd.Parameters.AddWithValue("@Portion", portionUpdate);
 
                 try
                 {
                     conn.Open();
                     int rowsAffected = cmd.ExecuteNonQuery();
-                    if (rowsAffected > 0)
-                    {
-                        return true;
-                    }
+                    return rowsAffected > 0;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine(ex.Message);
+                    Console.WriteLine("Error updating food item: " + ex.Message);
+                    return false;
                 }
-
             }
-
-            return false;
-
         }
-
-
-
     }
 }

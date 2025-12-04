@@ -78,6 +78,11 @@ namespace FitnessCT
             {
                 MessageBox.Show("Weigh In updated successfully", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+
+            if (parent != null)
+            {
+                parent.UpdateCalorieGoalData(DateTime.Today);
+            }
             else
             {
                 MessageBox.Show("An error occured while updating", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);

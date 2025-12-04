@@ -1,15 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Data.SqlClient;
 
 namespace FitnessCT
 {
-    class DBConnect
+    public class DBConnect
     {
-        //public const String oradb = "Data Source = localhost/orcl; User Id = C##User1; Password = 123456;";
+        
+        private const string connectionString = 
+            "Server=localhost\\SQLEXPRESS;Database=FitnessCT;Trusted_Connection=True;TrustServerCertificate=True;";
 
-        public const String oradb = "Data Source = studentoracle:1521/orcl; User Id = T00226097; Password = un6?c76uEvka;";
-        //public const String oradb = "Data Source = studentoracle/orcl; User Id = Leccw; Password = 123456;";
-
+        public static SqlConnection GetConnection()
+        {
+            return new SqlConnection(connectionString);
+        }
     }
 }

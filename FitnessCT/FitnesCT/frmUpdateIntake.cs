@@ -8,6 +8,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using static System.Collections.Specialized.BitVector32;
+using FitnessCT.Business;
+
 
 namespace FitnessCT
 {
@@ -15,14 +17,18 @@ namespace FitnessCT
     { 
         frmManageIntake parent;
         UserSession session = UserSession.Instance;
+        private readonly MealService _mealService;
         public frmUpdateIntake()
         {
             InitializeComponent();
+            _mealService = new MealService();
+
         }
-        public frmUpdateIntake(frmManageIntake Parent)
+        public frmUpdateIntake(frmManageIntake Parent, MealService mealService)
         {
             InitializeComponent();
             parent = Parent;
+            _mealService = mealService;
 
         }
 
@@ -148,15 +154,28 @@ namespace FitnessCT
 
 
 
-                
-                
-               
-                
-                int calories =  Convert.ToInt32(Utility.getCaloriesPerUnitFromIntake(intakeID) * portionSize);
+
+
+
+
+                int calories = Convert.ToInt32(
+                                     Utility.GetCaloriesPerUnitFromIntake(intakeID)
+                * portionSize);
+
                 Console.WriteLine("New Calories in intake are : " + calories);
 
 
-                bool updated = FoodIntake.updateIntakeDetails(intakeID, Convert.ToDecimal(portionSize), mealTypeID,calories);
+                int userId = session.GetUserID();
+                DateTime date = dtpUpdateIntakeDate.Value.Date;
+
+                bool updated = _mealService.UpdateIntakeDetails(
+                    intakeID,
+                    Convert.ToDecimal(portionSize),
+                    mealTypeID,
+                    calories,
+                    userId,
+                    date);
+
 
                 if (updated)
                 {
@@ -246,7 +265,7 @@ namespace FitnessCT
 
             int intakeID;
             bool getIntakeID = int.TryParse(cboSelectIntake.SelectedValue.ToString(), out intakeID);
-            int caloriesPerPortion = Utility.getCaloriesPerUnitFromIntake(intakeID);
+            int caloriesPerPortion = Utility.GetCaloriesPerUnitFromIntake(intakeID);
             //bool getFoodItemID = int.TryParse(cboSelectIntake.SelectedValue.ToString(), out foodItemID);
 
             bool isConversionSuccessful = double.TryParse(txtPortionSize.Text, out portionSize);
@@ -283,7 +302,7 @@ namespace FitnessCT
             {
                 int intakeID;
                 bool getIntakeID = int.TryParse(cboSelectIntake.SelectedValue.ToString(), out intakeID);
-                int caloriesPerPortion = Utility.getCaloriesPerUnitFromIntake(intakeID);
+                int caloriesPerPortion = Utility.GetCaloriesPerUnitFromIntake(intakeID);
                 int foodintakeID = FoodIntake.GetFoodItemFromIntake(intakeID);
                 String PortionName = FoodItem.GetPortionNameFromFoodItem(foodintakeID);
                 lblCaloriesPerPortion.Text = "Calories per portion: " + Convert.ToString(caloriesPerPortion);

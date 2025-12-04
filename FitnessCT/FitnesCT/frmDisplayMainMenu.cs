@@ -7,20 +7,43 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using FitnessCT.Business;
+
 
 namespace FitnessCT
 {
     public partial class frmDisplayMainMenu : Form
     {
         UserSession session = UserSession.Instance;
+        private readonly MealService _mealService;
         public frmDisplayMainMenu()
         {
             InitializeComponent();
-            this.VisibleChanged += frmDisplayMainMenu_Activated;
+
+            //Legacy code used to update the dashboard, task is done by observer method now
+            //this.VisibleChanged += frmDisplayMainMenu_Activated; 
+
+            _mealService = new MealService();
+            _mealService.DailyCaloriesChanged += MealService_DailyCaloriesChanged;//subscribing to event notification
+
+
+
         }
 
+        //for observer pattern 
+        private void MealService_DailyCaloriesChanged(object sender, DailyCaloriesChangedEventArgs e)
+        {
+ 
+            if (session.GetUserID() != e.UserId)
+                return;
 
-
+            if (dtpIntakeDate.Value.Date == e.Date.Date)
+            {
+                UpdateIntakeData(e.Date);
+            }
+            Console.WriteLine("Observer triggered : " + e.Date.ToShortDateString());
+            UpdateCalorieGoalData(e.Date);
+        }
 
         private void bntProfile_Click(object sender, EventArgs e)
         {
@@ -47,10 +70,18 @@ namespace FitnessCT
 
         private void btnAddIntake_Click(object sender, EventArgs e)
         {
-            frmManageIntake intakeMenu = new frmManageIntake(this);
+            frmManageIntake intakeMenu = new frmManageIntake(this, _mealService);
+            ;
             this.Hide();
             intakeMenu.Show();
         }
+
+        public void RefreshCalorieTotals()
+        {
+            DateTime date = dtpIntakeDate.Value.Date;
+            UpdateCalorieGoalData(date);
+        }
+
 
         private void btnAnalysis_Click(object sender, EventArgs e)
         {
@@ -68,16 +99,22 @@ namespace FitnessCT
 
         private void frmDisplayMainMenu_Load(object sender, EventArgs e)
         {
+           
             dtpIntakeDate.MaxDate = DateTime.Today;
             dtpIntakeDate.Value = DateTime.Today;
-            UpdateIntakeData(DateTime.Today);
+            UpdateCalorieGoalData(DateTime.Today);
+            //UpdateIntakeData(DateTime.Today); Legacy code
+
         }
 
-        private void UpdateIntakeData(DateTime date)
+
+        private void UpdateIntakeData(DateTime date) //Legacy method, replaced by observer method
         {
-            //GET ALL FOODS EATEN FOR THE DATE SPECIFIED
+            
             dtpIntakeDate.MaxDate = DateTime.Today.AddDays(1);
+
             DataSet dsIntake = FoodIntake.getDailyIntake(session.GetUserID(), date);
+
             if (dsIntake != null && dsIntake.Tables.Count > 0)
             {
                 grdIntake.DataSource = dsIntake.Tables["FoodIntake"];
@@ -86,18 +123,26 @@ namespace FitnessCT
             {
                 MessageBox.Show("No data found for the selected date.");
             }
+        }
+
+       
+
+        public void UpdateCalorieGoalData(DateTime date)
+        {
             int totalCalories = FoodIntake.GetTotalCaloriesForDay(session.GetUserID(), date);
             int calorieGoal = Account.GetCalorieGoal(session.GetUserID());
-            lblTotalCaloriesFromIntake.Text = "Total Calories : " + Convert.ToString(totalCalories);
-            lblCalorieGoal.Text = "Calorie Goal   : " + Convert.ToString((int)calorieGoal);
-            lblCaloriesRemaining.Text = "Calories Remaining : " + Convert.ToString(calorieGoal - totalCalories);
 
-
+            lblTotalCaloriesFromIntake.Text = "Total Calories : " + totalCalories;
+            lblCalorieGoal.Text = "Calorie Goal   : " + calorieGoal;
+            lblCaloriesRemaining.Text = "Calories Remaining : " + (calorieGoal - totalCalories);
         }
+
+
         private void dtpIntakeDate_ValueChanged(object sender, EventArgs e)
         {
             DateTime selectedDate = dtpIntakeDate.Value;
             UpdateIntakeData(selectedDate);
+            UpdateCalorieGoalData(selectedDate);
 
         }
 

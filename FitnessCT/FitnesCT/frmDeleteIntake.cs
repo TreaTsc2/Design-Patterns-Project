@@ -7,11 +7,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using FitnessCT.Business;
 
 namespace FitnessCT
 {
     public partial class frmDeleteIntake : Form
     {
+        private readonly MealService _mealService;
         frmManageIntake parent;
         UserSession session = UserSession.Instance;
         
@@ -19,20 +21,20 @@ namespace FitnessCT
         public frmDeleteIntake()
         {
             InitializeComponent();
-
-
-            
+            _mealService = new MealService();
         }
-        public frmDeleteIntake(frmManageIntake Parent)
+        public frmDeleteIntake(frmManageIntake Parent, MealService mealService)
         {
             InitializeComponent();
             parent = Parent;
+            _mealService = mealService;
         }
 
 
         private void mnuBackToMenu_Click(object sender, EventArgs e)
         {
             this.Close();
+            parent.Visible = true;
             parent.Visible = true;
         }
 
@@ -47,7 +49,7 @@ namespace FitnessCT
                 if (FoodIntake.DeleteFoodIntake(intakeID)) {
                     MessageBox.Show("Item has been deleted", "Success",MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-
+                    _mealService.NotifyDailyCaloriesChanged(userID, dtpIntakeDate.Value.Date);
                     //Refresh Delete Item Combo box.
                     try
                     {
